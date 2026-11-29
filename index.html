@@ -198,11 +198,11 @@ $('#tipp').addEventListener('click',()=>{
   const n=heutigeNummer();
   if(n===null){const h=heute();sag(lehrer&&!TESTDATUM?"Lehrer-Modus: Alle Türchen sind offen.":(h.y<JAHR||(h.y===JAHR&&h.m<MONAT))?"Es geht am 1. Dezember los!":"Heute ist kein Türchen mehr dran.");return}
   document.querySelectorAll('.door.hint').forEach(e=>e.classList.remove('hint'));
-  if(tippStufe===0){sag("Mein Tipp: "+T[n].tipp,8000);tippStufe=1}
+  if(tippStufe===0){sag("Tipp: "+T[n].tipp,8000);tippStufe=1}
   else{const b=document.querySelector('.door[data-n="'+n+'"]');b.classList.add('hint');sag("Schau, wo es funkelt!");setTimeout(()=>b.classList.remove('hint'),9000)}
 });
 $('#foxImg').addEventListener('click',()=>{const n=heutigeNummer();sag(n?"Heute ist der "+n+". Dezember – dein Türchen wartet irgendwo im Dorf!":"Hallo! Ich bin der Fuchs. Tippe auf Dinge im Dorf, vielleicht steckt ein Türchen dahinter.")});
-setTimeout(()=>{const n=heutigeNummer();if(n&&!seenSet().has(n)){document.querySelector('.door[data-n="'+n+'"]').classList.add('hint');sag("Tipp: Schau genau hin, wo es funkelt!");setTimeout(()=>document.querySelector('.door[data-n="'+n+'"]')?.classList.remove('hint'),12000)}},60000);
+setTimeout(()=>{const n=heutigeNummer();if(n&&!seenSet().has(n)){document.querySelector('.door[data-n="'+n+'"]').classList.add('hint');setTimeout(()=>document.querySelector('.door[data-n="'+n+'"]')?.classList.remove('hint'),12000)}},60000);
 
 /* Kopfzeile */
 function kopf(){
@@ -221,7 +221,6 @@ function weiter(){
   $('#gate').classList.add('gone');setTimeout(()=>$('#gate').style.display='none',1000);
   kopf();paintSeen();
   const n=heutigeNummer();
-  setTimeout(()=>sag(n?"Hallo! Heute ist der "+n+". Dezember. Irgendwo im Dorf ist dein Türchen versteckt. Tippe auf Dinge, die dir spannend vorkommen!":"Hallo! Ich bin der Fuchs und zeige dir das Dorf.",7000),900);
 }
 function pruefen(){
   const v=$('#pw').value.trim().toLowerCase();
