@@ -17,7 +17,7 @@
   "#ticket .sym{font-size:clamp(34px,7vw,80px);line-height:1}"+
   "#ticket p{margin:.4em 0;font:600 clamp(14px,2.1vw,25px)/1.35 'Trebuchet MS',Arial,sans-serif}"+
   "#ticket .regel{margin-top:.8em;padding-top:.7em;border-top:2px solid rgba(179,38,30,.3);font:500 clamp(12px,1.6vw,19px)/1.4 'Trebuchet MS',Arial,sans-serif;color:#6b2a2a}"+
-  "#hinweis{max-width:min(92vw,820px);font:600 clamp(13px,1.8vw,22px)/1.4 'Trebuchet MS',Arial,sans-serif;color:#d8e4ff}"+
+  "#ticket .abholen{margin-top:.6em;padding:.45em .8em;border-radius:12px;background:#b3261e;color:#fff;font:700 clamp(12px,1.7vw,20px)/1.35 'Trebuchet MS',Arial,sans-serif}"+
   "#fuss{font:italic clamp(9px,1vw,13px) Georgia,serif;color:rgba(255,255,255,.7);text-align:right;width:min(92vw,820px)}"+
   ".stern{position:fixed;pointer-events:none;color:#ffe9a8;animation:fall linear infinite}@keyframes fall{0%{transform:translateY(-10vh) rotate(0)}100%{transform:translateY(110vh) rotate(360deg)}}";
   document.head.appendChild(css);
@@ -28,8 +28,8 @@
   '<div id="ticket"><div class="kopf">Gutschein · Frau Klugmanns Klasse</div>'+
   '<div class="zeile"><img src="../assets/fuchs_schlitten.png" alt="Fuchs"><div><div class="sym">'+G.symbol+'</div><h1>'+G.titel+'</h1></div></div>'+
   '<p>'+G.text+'</p>'+
-  '<div class="regel">Einlösen nur in der Frühstücks- oder Mittagspause oder im Matheunterricht bei Frau Klugmann.</div></div>'+
-  '<div id="hinweis">Das Original bekommst du von Frau Klugmann auf Papier, laminiert. Nur damit kannst du den Gutschein einlösen.</div>'+
+  '<div class="regel">Einlösen nur in der Frühstücks- oder Mittagspause oder im Matheunterricht bei Frau Klugmann.</div>'+
+  '<div class="abholen">Das Original könnt ihr euch heute in Mathe oder einer Pause von Frau Klugmann abholen.</div></div>'+
   '<div id="fuss">Erstellt von Marion Klugmann (November 2026) mit freundlicher Unterstützung von Claude.</div></div>';
   for(var i=0;i<22;i++){var s=document.createElement('div');s.className='stern';s.textContent=['✦','❄','✧','★'][i%4];
     s.style.left=Math.random()*100+'vw';s.style.fontSize=(12+Math.random()*20)+'px';s.style.animationDuration=(6+Math.random()*8)+'s';s.style.animationDelay=(-Math.random()*10)+'s';s.style.opacity=.5+Math.random()*.5;document.body.appendChild(s)}

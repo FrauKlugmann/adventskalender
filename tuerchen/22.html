@@ -57,7 +57,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;cx.clearRect
   /* Sockel */
   const sb=R*1.25,sh=R*.42;cx.fillStyle='#5a3418';cx.beginPath();cx.moveTo(-sb*.72,0);cx.lineTo(sb*.72,0);cx.lineTo(sb*.86,sh);cx.lineTo(-sb*.86,sh);cx.closePath();cx.fill();
   const sg=cx.createLinearGradient(0,0,0,sh);sg.addColorStop(0,'rgba(255,255,255,.18)');sg.addColorStop(1,'rgba(0,0,0,.25)');cx.fillStyle=sg;cx.fill();
-  cx.fillStyle='#d9a83a';cx.fillRect(-sb*.42,sh*.28,sb*.84,sh*.46);cx.fillStyle='#4a3000';cx.font='italic 700 '+(sh*.27)+'px Georgia,serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('Frohe Weihnachten',0,sh*.52);
+  cx.font='italic 700 '+(sh*.26)+'px Georgia,serif';const tw=Math.min(cx.measureText('Frohe Weihnachten').width+sh*.6,sb*1.5);cx.fillStyle='#d9a83a';cx.fillRect(-tw/2,sh*.22,tw,sh*.56);cx.strokeStyle='#a87a1c';cx.lineWidth=sh*.03;cx.strokeRect(-tw/2+sh*.05,sh*.27,tw-sh*.1,sh*.46);cx.fillStyle='#4a3000';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('Frohe Weihnachten',0,sh*.51);
   cx.restore();
   cx.save();cx.translate(kx,ky);cx.rotate(rot);
   /* Inhalt der Kugel */
