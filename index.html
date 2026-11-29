@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Adventskalender</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#050b1f;overflow:hidden;font-family:Georgia,"Times New Roman",serif;color:#fff}
+#bg{position:fixed;inset:-5%;background:url(assets/dorf.jpg) center/cover;filter:blur(24px) brightness(.55);z-index:0}
+#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh * 1672 / 941));aspect-ratio:1672/941;z-index:1;background:#050b1f}
+#stage img.pic{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.door{position:absolute;width:6.2%;aspect-ratio:1;transform:translate(-50%,-50%);border:0;border-radius:50%;background:transparent;cursor:pointer;padding:0;outline:none}
+.door:focus-visible{box-shadow:0 0 0 3px rgba(255,255,255,.6)}
+.door .badge{display:none;position:absolute;inset:14%;border-radius:50%;background:radial-gradient(circle,#fff6c2 0%,#ffd24a 55%,#e8a317 100%);color:#5a3a00;font:700 1.15vw/1 Georgia,serif;align-items:center;justify-content:center;box-shadow:0 0 14px 4px rgba(255,210,74,.75)}
+.door.seen .badge{display:flex}
+.door.hint::after{content:"";position:absolute;inset:-10%;border-radius:50%;border:3px solid rgba(255,238,160,.95);box-shadow:0 0 22px 8px rgba(255,220,100,.7);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(.8);opacity:.35}50%{transform:scale(1.15);opacity:1}}
+.door.wiggle{animation:wig .5s}
+@keyframes wig{0%,100%{transform:translate(-50%,-50%) rotate(0)}25%{transform:translate(-50%,-50%) rotate(-9deg)}75%{transform:translate(-50%,-50%) rotate(9deg)}}
+#top{position:absolute;top:1.2%;left:50%;transform:translateX(-50%);z-index:5;background:rgba(5,11,31,.62);border:1px solid rgba(255,230,150,.45);border-radius:2em;padding:.35em 1.3em;font-size:clamp(11px,1.5vw,19px);text-align:center;backdrop-filter:blur(4px);white-space:nowrap}
+#top b{color:#ffe08a}
+#fox{position:absolute;left:1.2%;bottom:1.5%;z-index:6;display:flex;align-items:flex-end;gap:.6vw;max-width:60%}
+#fox img{width:min(14vw,160px);filter:drop-shadow(0 4px 10px rgba(0,0,0,.6));cursor:pointer}
+#bubble{background:rgba(255,255,255,.96);color:#1b2a4a;border-radius:1.2em 1.2em 1.2em .2em;padding:.6em .95em;font:600 clamp(12px,1.55vw,20px)/1.3 "Trebuchet MS",Arial,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4);margin-bottom:3vw;max-width:34vw;transition:opacity .3s}
+#bubble.off{opacity:0;pointer-events:none}
+#tipp{position:absolute;right:1.2%;bottom:3.2%;z-index:6;border:0;border-radius:2em;padding:.6em 1.2em;background:linear-gradient(#ffe08a,#f2b632);color:#4a3000;font:700 clamp(12px,1.5vw,19px) "Trebuchet MS",Arial,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+#foot{position:absolute;right:1%;bottom:.5%;z-index:5;font:italic clamp(8px,.9vw,12px) Georgia,serif;color:rgba(255,255,255,.75);text-shadow:0 1px 3px #000}
+#gate{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(5,11,31,.55),rgba(5,11,31,.9)),url(assets/dorf.jpg) center/cover;transition:opacity .9s}
+#gate.gone{opacity:0;pointer-events:none}
+#gbox{text-align:center;padding:2vh 4vw;max-width:92vw}
+#gbox h1{margin:0 0 .15em;font:italic 700 clamp(30px,6.5vw,86px)/1.05 Georgia,serif;color:#fff3c4;text-shadow:0 0 18px rgba(255,200,80,.85),0 3px 6px #000}
+#gbox p{margin:.2em 0 1em;font:clamp(14px,2vw,26px) "Trebuchet MS",Arial,sans-serif;color:#e8eeff}
+#gfox{width:min(34vw,300px);animation:slide 3.5s ease-in-out infinite alternate;filter:drop-shadow(0 8px 18px rgba(0,0,0,.6))}
+@keyframes slide{0%{transform:translateX(-4vw) rotate(-3deg)}100%{transform:translateX(4vw) rotate(2deg)}}
+#pw{font:clamp(16px,2.2vw,28px) "Trebuchet MS",Arial,sans-serif;padding:.5em .9em;border-radius:.6em;border:2px solid #ffe08a;background:rgba(255,255,255,.95);color:#1b2a4a;width:min(70vw,360px);text-align:center}
+#go{font:700 clamp(16px,2.2vw,28px) "Trebuchet MS",Arial,sans-serif;padding:.5em 1.2em;margin-left:.4em;border-radius:.6em;border:0;background:linear-gradient(#ffe08a,#f2b632);color:#4a3000;cursor:pointer}
+#err{height:1.6em;margin-top:.5em;color:#ffb4b4;font:600 clamp(13px,1.7vw,22px) "Trebuchet MS",Arial,sans-serif}
+#modal{position:fixed;inset:0;z-index:40;display:none;background:rgba(5,11,31,.96)}
+#modal.on{display:block}
+#modal iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .6s}
+#modal iframe.ready{opacity:1}
+#burst{position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#fff 0%,#ffe08a 40%,rgba(255,200,80,0) 70%);animation:burst 1s ease-out forwards;pointer-events:none}
+#burstnum{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:italic 700 18vmin Georgia,serif;color:#fff;text-shadow:0 0 30px #ffb800;animation:bn 1s ease-out forwards;pointer-events:none}
+@keyframes burst{0%{width:10px;height:10px;opacity:1}100%{width:260vmax;height:260vmax;opacity:0}}
+@keyframes bn{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}35%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
+#close{position:absolute;right:14px;top:14px;z-index:45;width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:rgba(5,11,31,.75);color:#fff;font:700 26px/1 Arial,sans-serif;cursor:pointer}
+#lehrer{position:absolute;left:1.2%;top:1.2%;z-index:6;background:#b3261e;color:#fff;border-radius:.5em;padding:.25em .7em;font:700 clamp(10px,1.2vw,15px) Arial,sans-serif;display:none}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="stage">
+  <img class="pic" src="assets/dorf.jpg" alt="Verschneites Weihnachtsdorf bei Nacht">
+  <canvas id="fx"></canvas>
+  <div id="doors"></div>
+  <div id="top"></div>
+  <div id="lehrer">Lehrer-Modus</div>
+  <div id="fox"><img src="assets/fuchs_schlitten.png" alt="Fuchs" id="foxImg"><div id="bubble" class="off"></div></div>
+  <button id="tipp">💡 Tipp</button>
+  <div id="foot">Erstellt von Marion Klugmann (November 2026) mit freundlicher Unterstützung von Claude.</div>
+</div>
+
+<div id="gate">
+  <div id="gbox">
+    <img id="gfox" src="assets/fuchs_schlitten.png" alt="Fuchs auf dem Schlitten">
+    <h1>Adventskalender</h1>
+    <p>24 Türchen warten im verschneiten Dorf. Findest du das von heute?</p>
+    <div><input id="pw" type="password" placeholder="Passwort" autocomplete="off" autocapitalize="none"><button id="go">Los!</button></div>
+    <div id="err"></div>
+  </div>
+</div>
+
+<div id="modal"><button id="close" aria-label="Schließen">×</button></div>
+
+<script>
+/* ===================== EINSTELLUNGEN ===================== */
+// Passwörter werden nur als Prüfwert gespeichert (Groß-/Kleinschreibung egal).
+const HASH_KIDS = 7716214270385343;     // Passwort für die Kinder
+const HASH_LEHRER = 7963628938708344;   // Lehrer-Code: alle Türchen offen
+const JAHR = 2026, MONAT = 12;          // Dezember 2026
+/* Türchen: x,y = Position im Bild (1672 x 941), g = Gutschein (nur am eigenen Tag), tipp = Hinweis vom Fuchs */
+const T = {
+ 1:{x:640,y:715,tipp:"Dort, wo man im Schnee so schön ins Rutschen kommt …"},
+ 2:{x:205,y:345,g:1,tipp:"Hinter einer Tür mit grünem Kranz und roter Schleife wartet etwas."},
+ 3:{x:1525,y:600,tipp:"Er hat eine Möhre als Nase und friert nie."},
+ 4:{x:480,y:345,tipp:"In einem Fenster mit Kerzen leuchtet ein Stern."},
+ 5:{x:60,y:840,tipp:"Ein Stapel Brennholz – ganz vorn links im Schnee."},
+ 6:{x:640,y:150,tipp:"Ganz oben zwischen den Sternen hängt ein Ast voller Lichter."},
+ 7:{x:190,y:230,g:1,tipp:"Ein Licht hängt über der Haustür."},
+ 8:{x:720,y:262,tipp:"Schau zu den Dächern: Dort glimmt ein kleines Fenster."},
+ 9:{x:490,y:780,g:1,tipp:"Rote Pakete mit goldenen Schleifen im Schnee."},
+ 10:{x:760,y:555,tipp:"Ein altes Holzrad, das sich nicht mehr dreht."},
+ 11:{x:1480,y:380,g:1,tipp:"Eine Bude voller Sterne und Kugeln."},
+ 12:{x:930,y:380,tipp:"Ein Pfahl, der nachts Licht schenkt – mitten auf dem Platz."},
+ 13:{x:1215,y:580,tipp:"Ein dickes Holzfass neben dem Marktstand."},
+ 14:{x:560,y:640,g:1,tipp:"Eine Bank mit karierter Decke."},
+ 15:{x:1330,y:770,tipp:"Eine Kiste mit glänzenden roten und silbernen Kugeln."},
+ 16:{x:1430,y:215,tipp:"Ganz oben rechts im Haus brennt Licht."},
+ 17:{x:1390,y:690,g:1,tipp:"Eine Laterne neben dem Schneemann."},
+ 18:{x:1050,y:440,g:1,tipp:"Die Bude mit dem gestreiften Dach, weiter hinten."},
+ 19:{x:880,y:440,tipp:"Ein eisiger Brunnen mitten auf dem Platz."},
+ 20:{x:860,y:575,tipp:"Zwei kleine Lichter am Fuß des Brunnens."},
+ 21:{x:600,y:440,g:1,tipp:"Der Tannenbaum, der vor Lichtern funkelt."},
+ 22:{x:150,y:770,tipp:"Das große Fass ganz vorn links."},
+ 23:{x:345,y:830,tipp:"Die riesige Laterne ganz vorn im Schnee."},
+ 24:{x:1115,y:175,tipp:"Die Uhr am Kirchturm schlägt gleich zwölf …"}
+};
+/* ========================================================= */
+const IW=1672, IH=941;
+const $=s=>document.querySelector(s);
+function cyrb(str,seed=0){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+let lehrer=ls('adv_teacher')==='1', passOK=ls('adv_ok')==='1'||lehrer;
+
+/* Datum (nur im Lehrer-Modus mit ?datum=2026-12-05 testbar) */
+function heute(){
+  const q=new URLSearchParams(location.search).get('datum');
+  if(lehrer&&q){const m=q.match(/^(\d{4})-(\d{2})-(\d{2})$/); if(m) return {y:+m[1],m:+m[2],d:+m[3]}}
+  const n=new Date(); return {y:n.getFullYear(),m:n.getMonth()+1,d:n.getDate()};
+}
+/* Status eines Türchens: 'heute' | 'zu' (Zukunft) | 'vorbei' (nur Gutschein) | 'zurueck' (wieder ansehen) | 'alle' (Lehrer) */
+function status(n){
+  if(lehrer) return 'alle';
+  const h=heute();
+  if(h.y<JAHR||(h.y===JAHR&&h.m<MONAT)) return 'zu';
+  if(h.y>JAHR||(h.y===JAHR&&h.m>MONAT)) return T[n].g?'vorbei':'zurueck';
+  if(h.d===n) return 'heute';
+  if(h.d<n) return 'zu';
+  return T[n].g?'vorbei':'zurueck';
+}
+function seenSet(){try{return new Set(JSON.parse(ls('adv_seen')||'[]'))}catch(e){return new Set()}}
+function markSeen(n){const s=seenSet();s.add(n);ls('adv_seen',JSON.stringify([...s]));paintSeen()}
+
+/* Türchen-Schaltflächen */
+const doorsEl=$('#doors');
+for(const n in T){
+  const b=document.createElement('button');
+  b.className='door'; b.dataset.n=n; b.setAttribute('aria-label','verstecktes Türchen');
+  b.style.left=(T[n].x/IW*100)+'%'; b.style.top=(T[n].y/IH*100)+'%';
+  b.innerHTML='<span class="badge">'+n+'</span>';
+  b.addEventListener('click',()=>klick(+n,b));
+  doorsEl.appendChild(b);
+}
+function paintSeen(){const s=seenSet();document.querySelectorAll('.door').forEach(b=>b.classList.toggle('seen',s.has(+b.dataset.n)))}
+
+/* Fuchs-Sprechblase */
+let bTimer; const bub=$('#bubble');
+function sag(text,ms=5200){bub.textContent=text;bub.classList.remove('off');clearTimeout(bTimer);bTimer=setTimeout(()=>bub.classList.add('off'),ms)}
+
+function heutigeNummer(){for(const n in T){if(status(+n)==='heute')return +n}return null}
+
+function klick(n,btn){
+  const st=status(n);
+  if(st==='zu'){
+    btn.classList.remove('wiggle');void btn.offsetWidth;btn.classList.add('wiggle');
+    const h=heute();
+    const vorDez=(h.y<JAHR||(h.y===JAHR&&h.m<MONAT));
+    sag(vorDez?"Pssst! Der Kalender startet erst am 1. Dezember. Komm dann wieder!":"Pssst! Dieses Türchen geht erst am "+n+". Dezember auf. Gut, dass du schon mal schaust!");
+    return;
+  }
+  if(st==='vorbei'){
+    btn.classList.remove('wiggle');void btn.offsetWidth;btn.classList.add('wiggle');
+    sag("Dieses Türchen war am "+n+". Dezember dran. Den Gutschein gab es nur an diesem Tag.");
+    return;
+  }
+  oeffne(n,st);
+}
+
+async function oeffne(n,st){
+  const url='tuerchen/'+String(n).padStart(2,'0')+'.html';
+  let ok=true;
+  try{const r=await fetch(url,{method:'HEAD',cache:'no-store'});ok=r.ok}catch(e){ok=true}
+  if(!ok){sag("Dieses Türchen wird noch vorbereitet. Schau bald nochmal vorbei!");return}
+  const m=$('#modal');
+  m.querySelectorAll('iframe,#burst,#burstnum').forEach(e=>e.remove());
+  const b=document.createElement('div');b.id='burst';m.appendChild(b);
+  const bn=document.createElement('div');bn.id='burstnum';bn.textContent=n;m.appendChild(bn);
+  const f=document.createElement('iframe');
+  const q=new URLSearchParams(location.search).get('datum');
+  f.src=url+(lehrer?'?lehrer=1'+(q?'&datum='+q:''):'');
+  f.allow='autoplay; fullscreen';
+  f.addEventListener('load',()=>setTimeout(()=>f.classList.add('ready'),500));
+  m.appendChild(f);
+  m.classList.add('on');
+  markSeen(n);
+}
+$('#close').addEventListener('click',()=>{const m=$('#modal');m.classList.remove('on');m.querySelectorAll('iframe,#burst,#burstnum').forEach(e=>e.remove())});
+
+/* Tipp-Knopf: erst ein Hinweis, beim zweiten Mal funkelt das Türchen */
+let tippStufe=0;
+$('#tipp').addEventListener('click',()=>{
+  const n=heutigeNummer();
+  if(n===null){const h=heute();sag(lehrer?"Lehrer-Modus: Alle Türchen sind offen.":(h.y<JAHR||(h.y===JAHR&&h.m<MONAT))?"Es geht am 1. Dezember los!":"Heute ist kein Türchen mehr dran.");return}
+  document.querySelectorAll('.door.hint').forEach(e=>e.classList.remove('hint'));
+  if(tippStufe===0){sag("Mein Tipp: "+T[n].tipp,8000);tippStufe=1}
+  else{const b=document.querySelector('.door[data-n="'+n+'"]');b.classList.add('hint');sag("Schau, wo es funkelt!");setTimeout(()=>b.classList.remove('hint'),9000)}
+});
+$('#foxImg').addEventListener('click',()=>{const n=heutigeNummer();sag(n?"Heute ist der "+n+". Dezember – dein Türchen wartet irgendwo im Dorf!":"Hallo! Ich bin der Fuchs. Tippe auf Dinge im Dorf, vielleicht steckt ein Türchen dahinter.")});
+setTimeout(()=>{const n=heutigeNummer();if(n&&!seenSet().has(n)){document.querySelector('.door[data-n="'+n+'"]').classList.add('hint');sag("Tipp: Schau genau hin, wo es funkelt!");setTimeout(()=>document.querySelector('.door[data-n="'+n+'"]')?.classList.remove('hint'),12000)}},60000);
+
+/* Kopfzeile */
+function kopf(){
+  const t=$('#top'),h=heute();let s;
+  if(lehrer){s='Lehrer-Modus: <b>alle 24 Türchen</b> sind offen';$('#lehrer').style.display='block'}
+  else if(h.y<JAHR||(h.y===JAHR&&h.m<MONAT)){const tage=Math.max(1,Math.round((new Date(JAHR,MONAT-1,1)-new Date(h.y,h.m-1,h.d))/864e5));s='Noch <b>'+tage+'</b> '+(tage===1?'Tag':'Tage')+' bis zum ersten Türchen'}
+  else if(h.y>JAHR||(h.y===JAHR&&h.m>MONAT)||h.d>24){s='Frohe Weihnachten! Alle Türchen waren dran'}
+  else{s='Heute ist der <b>'+h.d+'. Dezember</b> – finde dein Türchen!'}
+  t.innerHTML=s;
+}
+
+/* Gate */
+function weiter(){
+  $('#gate').classList.add('gone');setTimeout(()=>$('#gate').style.display='none',1000);
+  kopf();paintSeen();
+  const n=heutigeNummer();
+  setTimeout(()=>sag(n?"Hallo! Heute ist der "+n+". Dezember. Irgendwo im Dorf ist dein Türchen versteckt. Tippe auf Dinge, die dir spannend vorkommen!":"Hallo! Ich bin der Fuchs und zeige dir das Dorf.",7000),900);
+}
+function pruefen(){
+  const v=$('#pw').value.trim().toLowerCase();
+  if(!v)return;
+  const h=cyrb(v);
+  if(h===HASH_LEHRER){lehrer=true;ls('adv_teacher','1');ls('adv_ok','1');weiter();return}
+  if(h===HASH_KIDS){ls('adv_ok','1');weiter();return}
+  $('#err').textContent='Das Passwort stimmt nicht. Versuch es noch einmal!';
+  $('#gfox').style.animationDuration='.4s';setTimeout(()=>$('#gfox').style.animationDuration='',900);
+}
+$('#go').addEventListener('click',pruefen);
+$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')pruefen()});
+if(passOK){$('#gate').style.display='none';kopf();paintSeen();if(lehrer)$('#lehrer').style.display='block'}
+// Lehrer-Modus verlassen: ?aus=1
+if(new URLSearchParams(location.search).get('aus')==='1'){try{localStorage.removeItem('adv_teacher')}catch(e){}lehrer=false}
+
+/* ===== Schnee und funkelnde Lichter ===== */
+const cv=$('#fx'),cx=cv.getContext('2d');
+let W,Hh,flakes=[];
+const lights=[[190,255],[345,830],[860,575],[1390,690],[480,350],[600,440],[1115,175],[1480,380],[1050,440],[930,380],[720,262],[1430,215],[1330,770],[205,345],[300,60],[640,150],[1300,300],[870,330],[1180,480],[400,560]].map(p=>({x:p[0],y:p[1],ph:Math.random()*6.28,sp:.8+Math.random()*1.4,r:14+Math.random()*16}));
+function resize(){const r=cv.getBoundingClientRect();W=cv.width=r.width*devicePixelRatio;Hh=cv.height=r.height*devicePixelRatio;
+  const n=Math.round(r.width/5);flakes=[];for(let i=0;i<n;i++)flakes.push({x:Math.random()*W,y:Math.random()*Hh,r:(.6+Math.random()*2.4)*devicePixelRatio,v:.3+Math.random()*1.1,d:Math.random()*6.28,s:.3+Math.random()*.8})}
+addEventListener('resize',resize);resize();
+let t0=performance.now();
+function frame(t){
+  cx.clearRect(0,0,W,Hh);
+  const k=W/IW;
+  cx.globalCompositeOperation='lighter';
+  for(const l of lights){const a=.18+.18*Math.sin(t/1000*l.sp+l.ph);const g=cx.createRadialGradient(l.x*k,l.y*k,0,l.x*k,l.y*k,l.r*k*2.4);g.addColorStop(0,'rgba(255,210,120,'+a+')');g.addColorStop(1,'rgba(255,210,120,0)');cx.fillStyle=g;cx.fillRect((l.x-l.r*3)*k,(l.y-l.r*3)*k,l.r*6*k,l.r*6*k)}
+  cx.globalCompositeOperation='source-over';
+  cx.fillStyle='rgba(255,255,255,.88)';
+  for(const f of flakes){f.y+=f.v*devicePixelRatio;f.d+=.01;f.x+=Math.sin(f.d)*f.s*devicePixelRatio;if(f.y>Hh){f.y=-5;f.x=Math.random()*W}if(f.x>W)f.x=0;if(f.x<0)f.x=W;cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill()}
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
