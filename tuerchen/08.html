@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>8. Dezember · Schneeflocken-Werkstatt</title>
+<script>window.ADV_N=8;</script>
+<script src="gate.js"></script>
+<link rel="stylesheet" href="tuer.css">
+<style>
+.farben{display:flex;gap:1vmin;justify-content:center}
+.farbe{width:clamp(30px,5vmin,46px);aspect-ratio:1;border-radius:50%;border:3px solid rgba(255,255,255,.35);cursor:pointer}
+.farbe.sel{border-color:#ffe08a;box-shadow:0 0 12px #ffe08a}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="buehne"><canvas id="c"></canvas></div>
+  <div class="seite">
+    <h1>Schneeflocken-Werkstatt</h1>
+    <img class="fx" id="fx" src="../assets/fuchs_schlitten.png" alt="Fuchs">
+    <div class="blase" id="blase">Male mit dem Finger in den Kreis!<small>Jeder Strich erscheint sechsmal. Das ist Drehsymmetrie.</small></div>
+    <div class="farben" id="farben"></div>
+    <div class="tasten">
+      <button class="btn zw" id="undo">↶ Zurück</button>
+      <button class="btn zw an" id="spiegel">Spiegeln: an</button>
+      <button class="btn zw" id="linien">Hilfslinien</button>
+      <button class="btn zw" id="neu">Neu</button>
+      <button class="btn" id="fertig">❄ Fertig!</button>
+    </div>
+  </div>
+</div>
+<div class="fuss">Erstellt von Marion Klugmann (November 2026) mit freundlicher Unterstützung von Claude.</div>
+<script>
+if(!window.ADV_STOP){
+const cv=document.getElementById('c'),cx=cv.getContext('2d'),$=id=>document.getElementById(id);
+const FARBEN=['#ffffff','#9fe8ff','#ffe08a','#ff9ec4','#b6f2c2'];
+let farbe=FARBEN[0],spiegel=true,linien=true,striche=[],akt=null,W=0,H=0,dpr=1,R=0,ox=0,oy=0;
+let modus='malen',t0=0,fallen=[],demo=null;
+FARBEN.forEach((f,i)=>{const b=document.createElement('button');b.className='farbe'+(i?'':' sel');b.style.background=f;b.setAttribute('aria-label','Farbe');
+  b.onclick=()=>{farbe=f;document.querySelectorAll('.farbe').forEach(x=>x.classList.remove('sel'));b.classList.add('sel')};$('farben').appendChild(b)});
+function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);W=cv.width=r.width*dpr;H=cv.height=r.height*dpr;R=Math.min(W,H)*.46;ox=W/2;oy=H/2}
+addEventListener('resize',resize);resize();
+function sag(t,k){$('blase').innerHTML=t+(k?'<small>'+k+'</small>':'');const f=$('fx');f.classList.remove('hops');void f.offsetWidth;f.classList.add('hops')}
+function pos(e){const r=cv.getBoundingClientRect();return{x:((e.clientX-r.left)*dpr-ox)/R,y:((e.clientY-r.top)*dpr-oy)/R}}
+cv.addEventListener('pointerdown',e=>{if(modus!=='malen')return;demo=null;const p=pos(e);if(Math.hypot(p.x,p.y)>1.02)return;
+  cv.setPointerCapture(e.pointerId);akt={f:farbe,w:.022,p:[p]};striche.push(akt)});
+cv.addEventListener('pointermove',e=>{if(!akt)return;const p=pos(e);const d=Math.hypot(p.x,p.y);if(d>1){p.x/=d;p.y/=d}
+  const l=akt.p[akt.p.length-1];if(Math.hypot(p.x-l.x,p.y-l.y)>.006)akt.p.push(p)});
+const ende=()=>{if(akt&&striche.length===3)sag('Wunderschön!','Tipp: Probiere Spiegeln aus und an. Was ändert sich?');akt=null};
+cv.addEventListener('pointerup',ende);cv.addEventListener('pointercancel',ende);
+$('undo').onclick=()=>{striche.pop()};
+$('neu').onclick=()=>{striche=[];modus='malen';sag('Neues Blatt!','Male einen Ast, der Rest kommt von allein.')};
+$('spiegel').onclick=()=>{spiegel=!spiegel;$('spiegel').textContent='Spiegeln: '+(spiegel?'an':'aus');$('spiegel').classList.toggle('an',spiegel);
+  sag(spiegel?'Spiegeln ist an.':'Spiegeln ist aus.',spiegel?'Jetzt hat die Flocke 6 Spiegelachsen.':'Jetzt gibt es nur noch Drehsymmetrie: 6 Drehungen um je 60°.')};
+$('linien').onclick=()=>{linien=!linien;$('linien').classList.toggle('an',linien)};$('linien').classList.add('an');
+$('fertig').onclick=()=>{if(!striche.length){sag('Erst malen, dann schneien!','Zieh mit dem Finger einen Strich im Kreis.');return}
+  modus='fallen';t0=performance.now();fallen=[];for(let i=0;i<14;i++)fallen.push({x:Math.random(),y:-Math.random()*.9-.1,s:.07+Math.random()*.12,v:.08+Math.random()*.1,r:Math.random()*6,dr:(Math.random()-.5)*.8});
+  sag('Es schneit deine Flocken!','Keine zwei Schneeflocken sind gleich. Deine ist einmalig.')};
+function flocke(sx,sy,sc,rot,alpha){
+  cx.save();cx.translate(sx,sy);cx.rotate(rot);cx.globalAlpha=alpha;cx.lineCap='round';cx.lineJoin='round';
+  for(const s of striche){cx.strokeStyle=s.f;cx.lineWidth=Math.max(1.2*dpr,s.w*sc);cx.shadowColor=s.f;cx.shadowBlur=8*dpr;
+    for(let k=0;k<6;k++)for(const m of (spiegel?[1,-1]:[1])){cx.save();cx.rotate(k*Math.PI/3);cx.scale(1,m);cx.beginPath();
+      s.p.forEach((p,i)=>i?cx.lineTo(p.x*sc,p.y*sc):cx.moveTo(p.x*sc,p.y*sc));if(s.p.length===1)cx.lineTo(s.p[0].x*sc+.5,s.p[0].y*sc);cx.stroke();cx.restore()}}
+  cx.restore();cx.globalAlpha=1;cx.shadowBlur=0}
+/* kleine Vorführung beim Start: ein Ast wächst von selbst */
+const DEMO=[{x:0,y:-.05},{x:0,y:-.85}],DEMO2=[{x:0,y:-.45},{x:.18,y:-.62}],DEMO3=[{x:0,y:-.68},{x:.12,y:-.8}];
+demo={t:performance.now()};
+function frame(now){
+  cx.clearRect(0,0,W,H);
+  if(modus==='malen'){
+    const g=cx.createRadialGradient(ox,oy,0,ox,oy,R*1.05);g.addColorStop(0,'rgba(60,100,200,.35)');g.addColorStop(1,'rgba(10,18,51,.15)');
+    cx.fillStyle=g;cx.beginPath();cx.arc(ox,oy,R*1.02,0,6.283);cx.fill();cx.strokeStyle='rgba(255,233,168,.55)';cx.lineWidth=2*dpr;cx.stroke();
+    if(linien){cx.save();cx.setLineDash([6*dpr,8*dpr]);for(let k=0;k<12;k++){const a=k*Math.PI/6;cx.strokeStyle=k%2?'rgba(255,255,255,.12)':'rgba(255,233,168,.3)';
+      cx.beginPath();cx.moveTo(ox,oy);cx.lineTo(ox+Math.cos(a)*R,oy+Math.sin(a)*R);cx.stroke()}cx.restore()}
+    if(demo){const t=Math.min(1,(now-demo.t)/2600);const tmp=striche;
+      const teil=(a,u)=>[a[0],{x:a[0].x+(a[1].x-a[0].x)*u,y:a[0].y+(a[1].y-a[0].y)*u}];
+      striche=[{f:'#9fe8ff',w:.02,p:teil(DEMO,Math.min(1,t*1.6))}];
+      if(t>.55)striche.push({f:'#9fe8ff',w:.02,p:teil(DEMO2,Math.min(1,(t-.55)*3))});
+      if(t>.75)striche.push({f:'#9fe8ff',w:.02,p:teil(DEMO3,Math.min(1,(t-.75)*4))});
+      flocke(ox,oy,R,0,.55*(t<.9?1:(1-(t-.9)*10)));striche=tmp;if(t>=1)demo=null}
+    flocke(ox,oy,R,0,1);
+  }else{
+    const t=(now-t0)/1000;
+    for(const f of fallen){f.y+=f.v/60;f.r+=f.dr/60;if(f.y>1.2){f.y=-.2;f.x=Math.random()}flocke(f.x*W,f.y*H,R*f.s,f.r,.85)}
+    const k=Math.min(1,t/1.2);flocke(ox,oy,R*(.6+.1*Math.sin(t*1.5))*k+R*.001,t*.25,1);
+    if(t>9){modus='malen';sag('Und noch eine?','Neu tippen und eine ganz andere Flocke erfinden.')}
+  }
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

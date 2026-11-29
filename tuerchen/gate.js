@@ -11,7 +11,7 @@
     var n=new Date(); return {y:n.getFullYear(),m:n.getMonth()+1,d:n.getDate()};
   }
   var h=heute(), n=window.ADV_N, g=!!window.ADV_G, st;
-  if(lehrer) st='alle';
+  if(lehrer&&!P.get('datum')) st='alle';
   else if(h.y<2026||(h.y===2026&&h.m<12)) st='zu';
   else if(h.y>2026||h.m>12) st=g?'vorbei':'zurueck';
   else if(h.d===n) st='heute';

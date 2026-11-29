@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>23. Dezember · Der Fuchs baut einen Schneemann</title>
+<script>window.ADV_N=23;</script>
+<script src="gate.js"></script>
+<link rel="stylesheet" href="tuer.css">
+<style>
+#rollen{font-size:clamp(16px,2.6vmin + .3vw,26px);padding:.7em 1.6em;touch-action:none}
+#rollen.druck{transform:scale(.95);background:linear-gradient(#b6f2c2,#59c878);color:#0b3a1a}
+#deko{display:none}
+#stand{font-size:clamp(13px,1.8vmin + .2vw,19px);color:#c8d6ff;letter-spacing:.1em}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="buehne"><canvas id="c"></canvas></div>
+  <div class="seite">
+    <h1>Schneemann-Baustelle</h1>
+    <div id="stand"></div>
+    <img class="fx" id="fx" src="../assets/fuchs_schlitten.png" alt="Fuchs">
+    <div class="blase" id="blase"></div>
+    <div class="tasten" id="rolltasten"><button class="btn" id="rollen">Gedrückt halten: Rollen!</button></div>
+    <div class="tasten" id="deko"></div>
+    <div class="tasten"><button class="btn zw" id="neu" style="display:none">Noch ein Schneemann</button></div>
+  </div>
+</div>
+<div class="fuss">Erstellt von Marion Klugmann (November 2026) mit freundlicher Unterstützung von Claude.</div>
+<script>
+if(!window.ADV_STOP){
+const cv=document.getElementById('c'),cx=cv.getContext('2d'),$=id=>document.getElementById(id);
+const fuchs=new Image();fuchs.src='../assets/fuchs_schlitten.png';
+const ZIEL=[60,40,26],NAME=['den Bauch','die Brust','den Kopf'],TOL=4;
+let W,H,dpr,cm,bodenY,phase,kugeln,akt,druck=false,deko,flakes=[],sterne=[],jubelT=0,blinzel=0;
+function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);W=cv.width=r.width*dpr;H=cv.height=r.height*dpr;
+  cm=Math.min(H/185,W/150);bodenY=H*.86;
+  flakes=[];for(let i=0;i<80;i++)flakes.push({x:Math.random()*W,y:Math.random()*H,r:(.6+Math.random()*2)*dpr,v:.3+Math.random()*.8,d:Math.random()*6});
+  sterne=[];for(let i=0;i<70;i++)sterne.push({x:Math.random()*W,y:Math.random()*H*.55,p:Math.random()*6})}
+addEventListener('resize',resize);resize();
+function sag(h,k){$('blase').innerHTML=h+(k?'<small>'+k+'</small>':'');const f=$('fx');f.classList.remove('hops');void f.offsetWidth;f.classList.add('hops')}
+const DEKO=[['augen','👀 Augen'],['nase','🥕 Möhre'],['mund','🙂 Mund'],['knoepfe','⚫ Knöpfe'],['schal','🧣 Schal'],['hut','🎩 Hut'],['besen','🧹 Besen']];
+DEKO.forEach(([k,t])=>{const b=document.createElement('button');b.className='btn zw';b.textContent=t;b.dataset.k=k;b.onclick=()=>schmuecke(k,b);$('deko').appendChild(b)});
+function start(){phase='rollen';kugeln=[];deko={};neueKugel();$('rolltasten').style.display='';$('deko').style.display='none';$('neu').style.display='none';
+  document.querySelectorAll('#deko .btn').forEach(b=>{b.disabled=false;b.classList.remove('an')});
+  sag('Rolle den '+NAME[0]+': '+ZIEL[0]+' cm dick!','Halte den Knopf gedrückt. Loslassen, wenn die Kugel passt. Das Maßband hilft.')}
+function neueKugel(){akt={d:8,x:W*.27,rot:0}}
+function stand(){$('stand').textContent=phase==='rollen'?'KUGEL '+(kugeln.length+1)+' VON 3':phase==='deko'?'SCHMÜCKEN':'FERTIG'}
+const rb=$('rollen');
+const an=e=>{e.preventDefault();if(phase!=='rollen')return;druck=true;rb.classList.add('druck')};
+const aus=()=>{if(!druck)return;druck=false;rb.classList.remove('druck');pruefe()};
+rb.addEventListener('pointerdown',an);addEventListener('pointerup',aus);addEventListener('pointercancel',aus);
+addEventListener('keydown',e=>{if(e.key===' '&&!e.repeat)an(e)});addEventListener('keyup',e=>{if(e.key===' ')aus()});
+function pruefe(){const z=ZIEL[kugeln.length],d=Math.round(akt.d);
+  if(Math.abs(d-z)<=TOL){kugeln.push({d:z,x:akt.x,flug:0,start:{x:akt.x,y:bodenY-akt.d*cm/2}});
+    sag('Super! '+d+' cm, das passt.',kugeln.length<3?'Jetzt '+NAME[kugeln.length]+': '+ZIEL[kugeln.length]+' cm.':'Alle drei Kugeln sind fertig!');
+    if(kugeln.length<3){neueKugel()}else{phase='stapeln';setTimeout(()=>{phase='deko';$('rolltasten').style.display='none';$('deko').style.display='flex';stand();
+      sag('Jetzt schmücken!','Tippe auf die Sachen. Was braucht ein Schneemann?')},1800)}}
+  else if(d<z){sag(d+' cm, noch zu klein.','Gesucht sind '+z+' cm. Roll weiter!')}
+  else{sag('Oh, '+d+' cm. Zu groß!','Gesucht sind '+z+' cm. Der Fuchs rollt eine neue Kugel.');setTimeout(()=>{neueKugel()},300)}
+  stand()}
+function schmuecke(k,b){if(deko[k])return;deko[k]=performance.now();b.classList.add('an');b.disabled=true;
+  const n=Object.keys(deko).length;
+  if(n===DEKO.length){phase='fertig';jubelT=performance.now();stand();sag('Fertig! Euer Schneemann ist wunderschön!','Morgen ist Heiligabend. Der Fuchs freut sich riesig.');$('neu').style.display='inline-block'}
+  else sag(['Schick!','Sieht gut aus!','Noch mehr!','Der Schneemann lächelt schon.','Fast fertig!','Eins fehlt noch!'][n-1])}
+$('neu').onclick=start;
+function kugelPos(i){let y=bodenY;for(let j=0;j<i;j++)y-=ZIEL[j]*cm*.86;return {x:W*.7,y:y-ZIEL[i]*cm/2}}
+function kreis(x,y,r){const g=cx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);g.addColorStop(0,'#ffffff');g.addColorStop(.7,'#e6efff');g.addColorStop(1,'#b8c8e8');cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,6.283);cx.fill()}
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;cx.clearRect(0,0,W,H);
+  for(const s of sterne){cx.globalAlpha=.3+.4*Math.abs(Math.sin(now/800+s.p));cx.fillStyle='#fff';cx.fillRect(s.x,s.y,1.6*dpr,1.6*dpr)}cx.globalAlpha=1;
+  cx.fillStyle='#eef4ff';cx.beginPath();cx.moveTo(0,bodenY-H*.02);cx.quadraticCurveTo(W*.5,bodenY-H*.07,W,bodenY-H*.01);cx.lineTo(W,H);cx.lineTo(0,H);cx.fill();
+  cx.fillStyle='rgba(180,200,240,.5)';cx.fillRect(0,bodenY,W,H-bodenY);
+  /* Maßband */
+  if(phase==='rollen'){const z=ZIEL[kugeln.length],mx=W*.04;cx.fillStyle='#ffe08a';cx.fillRect(mx,bodenY-70*cm,10*dpr,70*cm);cx.fillStyle='#4a3000';cx.font='600 '+(11*dpr)+'px Arial';cx.textAlign='left';
+    for(let c=0;c<=70;c+=10){cx.fillRect(mx,bodenY-c*cm,c%20?6*dpr:10*dpr,1.5*dpr);if(c%20===0){cx.fillStyle='#fff';cx.fillText(c+' cm',mx+13*dpr,bodenY-c*cm+4*dpr);cx.fillStyle='#4a3000'}}
+    cx.strokeStyle='rgba(255,158,196,.9)';cx.setLineDash([8*dpr,6*dpr]);cx.lineWidth=2*dpr;cx.beginPath();cx.moveTo(mx,bodenY-z*cm);cx.lineTo(W*.95,bodenY-z*cm);cx.stroke();cx.setLineDash([]);
+    cx.fillStyle='#ff9ec4';cx.font='700 '+(13*dpr)+'px Arial';cx.fillText('Ziel: '+z+' cm',W*.75,bodenY-z*cm-6*dpr)}
+  /* fertige Kugeln */
+  kugeln.forEach((k,i)=>{const z=kugelPos(i);k.flug=Math.min(1,k.flug+dt*1.1);const u=k.flug,e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+    const x=k.start.x+(z.x-k.start.x)*e,y=k.start.y+(z.y-k.start.y)*e-Math.sin(e*Math.PI)*H*.15;kreis(x,y,k.d*cm/2)});
+  /* rollende Kugel */
+  if(phase==='rollen'){if(druck){akt.d=Math.min(75,akt.d+dt*11);akt.x=Math.min(W*.4,akt.x+dt*W*.025);akt.rot+=dt*4;if(akt.d>=75){druck=false;rb.classList.remove('druck');pruefe()}}
+    const r=akt.d*cm/2;kreis(akt.x,bodenY-r,r);cx.strokeStyle='rgba(150,170,210,.6)';cx.lineWidth=2*dpr;cx.beginPath();cx.arc(akt.x,bodenY-r,r*.6,akt.rot,akt.rot+1.2);cx.stroke();
+    cx.fillStyle='#fff';cx.font='700 '+(14*dpr)+'px Arial';cx.textAlign='center';cx.fillText(Math.round(akt.d)+' cm',akt.x,bodenY-akt.d*cm-8*dpr);
+    if(fuchs.complete&&fuchs.naturalWidth){const fw=34*cm,fh=fw*fuchs.naturalHeight/fuchs.naturalWidth;cx.save();cx.translate(akt.x-r-fw*.35,bodenY-fh*.5+(druck?Math.sin(now/80)*2*dpr:0));cx.drawImage(fuchs,-fw/2,-fh/2,fw,fh);cx.restore()}}
+  /* Deko */
+  if(phase==='deko'||phase==='fertig'){const k=kugelPos(2),b=kugelPos(1),u=kugelPos(0),rk=ZIEL[2]*cm/2,rb2=ZIEL[1]*cm/2;
+    const ein=k2=>{const t=deko[k2];return t?Math.min(1,(now-t)/450):0};
+    if(phase==='fertig'&&now-blinzel>3000){blinzel=now}
+    const zu=phase==='fertig'&&now-blinzel<150;
+    let a=ein('augen');if(a){cx.globalAlpha=a;cx.fillStyle='#1b1b1b';for(const s of [-1,1]){cx.beginPath();if(zu&&s>0)cx.ellipse(k.x+s*rk*.33,k.y-rk*.18,rk*.1,rk*.025,0,0,6.283);else cx.arc(k.x+s*rk*.33,k.y-rk*.18,rk*.09,0,6.283);cx.fill()}}
+    a=ein('nase');if(a){cx.globalAlpha=1;cx.fillStyle='#ff7f1f';cx.beginPath();cx.moveTo(k.x,k.y-rk*.05);cx.lineTo(k.x+rk*.75*a,k.y+rk*.05);cx.lineTo(k.x,k.y+rk*.13);cx.fill()}
+    a=ein('mund');if(a){cx.globalAlpha=a;cx.fillStyle='#1b1b1b';for(let i=-2;i<=2;i++){cx.beginPath();cx.arc(k.x+i*rk*.16,k.y+rk*(.28+.05*(2-Math.abs(i))),rk*.05,0,6.283);cx.fill()}}
+    a=ein('knoepfe');if(a){cx.globalAlpha=a;cx.fillStyle='#1b1b1b';for(const yy of [-.35,0,.35]){cx.beginPath();cx.arc(b.x,b.y+yy*rb2,rb2*.08,0,6.283);cx.fill()}cx.beginPath();cx.arc(u.x,u.y-ZIEL[0]*cm*.12,rb2*.09,0,6.283);cx.fill()}
+    a=ein('schal');if(a){cx.globalAlpha=a;const sy=k.y+rk*.88;cx.fillStyle='#d62828';cx.beginPath();cx.ellipse(k.x,sy,rk*.95,rk*.2,0,0,6.283);cx.fill();
+      const wehen=Math.sin(now/300)*rk*.12;cx.beginPath();cx.moveTo(k.x+rk*.4,sy);cx.lineTo(k.x+rk*.75+wehen,sy+rk*1.1);cx.lineTo(k.x+rk*.45+wehen,sy+rk*1.15);cx.lineTo(k.x+rk*.15,sy);cx.fill();
+      cx.fillStyle='#ffe08a';for(let i=-3;i<=3;i++)cx.fillRect(k.x+i*rk*.25-rk*.04,sy-rk*.16,rk*.08,rk*.32)}
+    a=ein('hut');if(a){cx.globalAlpha=1;const hy=k.y-rk*.82-(1-a)*H*.3;cx.fillStyle='#1b1b2e';cx.fillRect(k.x-rk*.85,hy,rk*1.7,rk*.16);cx.fillRect(k.x-rk*.55,hy-rk*.85,rk*1.1,rk*.88);cx.fillStyle='#d62828';cx.fillRect(k.x-rk*.55,hy-rk*.22,rk*1.1,rk*.16)}
+    a=ein('besen');if(a){cx.globalAlpha=a;const bx=b.x-rb2*1.1,by=b.y;cx.strokeStyle='#7a4a24';cx.lineWidth=rb2*.1;cx.lineCap='round';cx.beginPath();cx.moveTo(bx,by-rb2*1.1);cx.lineTo(bx-rb2*.3,bodenY-rb2*.2);cx.stroke();
+      cx.strokeStyle='#c99a4a';cx.lineWidth=rb2*.06;for(let i=-3;i<=3;i++){cx.beginPath();cx.moveTo(bx,by-rb2*1.05);cx.lineTo(bx+i*rb2*.1,by-rb2*1.7);cx.stroke()}
+      cx.strokeStyle='#7a4a24';cx.lineWidth=rb2*.08;cx.beginPath();cx.moveTo(b.x-rb2*.85,b.y-rb2*.1);cx.lineTo(bx,by-rb2*.6);cx.stroke()}
+    cx.globalAlpha=1;
+    if(fuchs.complete&&fuchs.naturalWidth){const fw=40*cm,fh=fw*fuchs.naturalHeight/fuchs.naturalWidth;const hop=phase==='fertig'?Math.abs(Math.sin((now-jubelT)/260))*H*.05:0;
+      cx.drawImage(fuchs,W*.2-fw/2,bodenY-fh*.85-hop,fw,fh)}}
+  cx.fillStyle='rgba(255,255,255,.85)';for(const f of flakes){f.y+=f.v*dpr;f.d+=.01;f.x+=Math.sin(f.d)*.4*dpr;if(f.y>H){f.y=-4;f.x=Math.random()*W}cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill()}
+  requestAnimationFrame(frame)}
+start();stand();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

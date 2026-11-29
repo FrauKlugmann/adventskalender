@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>22. Dezember · Die Schneekugel</title>
+<script>window.ADV_N=22;</script>
+<script src="gate.js"></script>
+<link rel="stylesheet" href="tuer.css">
+<style>.buehne canvas{cursor:grab}</style>
+</head>
+<body>
+<div class="app">
+  <div class="buehne"><canvas id="c"></canvas></div>
+  <div class="seite">
+    <h1>Die Schneekugel</h1>
+    <img class="fx" id="fx" src="../assets/fuchs_schlitten.png" alt="Fuchs">
+    <div class="blase" id="blase">Schüttel die Kugel!<small>Zieh sie mit dem Finger hin und her.</small></div>
+    <div class="tasten">
+      <button class="btn" id="schuettel">❄ Schütteln</button>
+      <button class="btn zw" id="ton">🔇 Spieluhr</button>
+    </div>
+  </div>
+</div>
+<div class="fuss">Erstellt von Marion Klugmann (November 2026) mit freundlicher Unterstützung von Claude.</div>
+<script>
+if(!window.ADV_STOP){
+const cv=document.getElementById('c'),cx=cv.getContext('2d'),$=id=>document.getElementById(id);
+const dorf=new Image();dorf.src='../assets/dorf.jpg';const fuchs=new Image();fuchs.src='../assets/fuchs_schlitten.png';
+let W,H,dpr,R,KX,KY,flocken=[],off={x:0,y:0,vx:0,vy:0},zieh=null,ton=false,ac=null,spielT=0,anzahlSchuetteln=0;
+function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);W=cv.width=r.width*dpr;H=cv.height=r.height*dpr;
+  R=Math.min(W*.42,H*.36);KX=W/2;KY=H*.42;
+  if(!flocken.length)for(let i=0;i<260;i++)flocken.push({x:(Math.random()*2-1)*.8,y:0,vx:0,vy:0,r:.006+Math.random()*.012,ruhe:true})}
+addEventListener('resize',resize);resize();
+function sag(h,k){$('blase').innerHTML=h+(k?'<small>'+k+'</small>':'');const f=$('fx');f.classList.remove('hops');void f.offsetWidth;f.classList.add('hops')}
+const SPRUECHE=[['Es schneit!','Schau, wie die Flocken langsam sinken.'],['Huiii!','Der Fuchs in der Kugel ist ganz schwindelig.'],['Noch mal!','Jede Flocke landet woanders.'],['Wie im echten Winter!','Nur ohne kalte Füße.']];
+function schuetteln(st){for(const f of flocken){const a=Math.random()*6.283;f.vx+=Math.cos(a)*st*(.6+Math.random());f.vy+=Math.sin(a)*st*(.6+Math.random())-st*.6;f.ruhe=false}
+  off.vx+=(Math.random()-.5)*st*60;if(performance.now()-spielT>4000){spieluhr();spielT=performance.now();const s=SPRUECHE[anzahlSchuetteln++%SPRUECHE.length];sag(s[0],s[1])}}
+$('schuettel').onclick=()=>{schuetteln(.05);if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission&&!bewegung){DeviceMotionEvent.requestPermission().then(s=>{if(s==='granted')bewegungAn()}).catch(()=>{})}};
+let bewegung=false;function bewegungAn(){if(bewegung)return;bewegung=true;addEventListener('devicemotion',e=>{const a=e.acceleration||{};const m=Math.hypot(a.x||0,a.y||0,a.z||0);if(m>8)schuetteln(Math.min(.06,m/400))})}
+if(window.DeviceMotionEvent&&!DeviceMotionEvent.requestPermission)bewegungAn();
+$('ton').onclick=()=>{ton=!ton;$('ton').textContent=ton?'🔊 Spieluhr':'🔇 Spieluhr';$('ton').classList.toggle('an',ton);if(ton){if(!ac)try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}spieluhr()}};
+function spieluhr(){if(!ton||!ac)return;const N=[0,4,7,12,7,4,0,7,5,9,12,17,12,9,5,12];const t0=ac.currentTime+.05;
+  N.forEach((n,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=659.25*Math.pow(2,n/12);
+    const t=t0+i*.18;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+1.1);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+1.2)})}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);zieh={x:e.clientX,y:e.clientY};if(ac&&ac.state==='suspended')ac.resume()});
+cv.addEventListener('pointermove',e=>{if(!zieh)return;const dx=(e.clientX-zieh.x)*dpr,dy=(e.clientY-zieh.y)*dpr;zieh={x:e.clientX,y:e.clientY};
+  off.x+=dx*.6;off.y+=dy*.3;const st=Math.min(.05,Math.hypot(dx,dy)/(R*2.2));if(st>.004)schuetteln(st)});
+const los=()=>{zieh=null};cv.addEventListener('pointerup',los);cv.addEventListener('pointercancel',los);
+function boden(x){return .78-.34*Math.sqrt(Math.max(0,1-(x/1.1)*(x/1.1)))-.01}
+for(const f of flocken)f.y=boden(f.x)-Math.random()*.04;
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;cx.clearRect(0,0,W,H);
+  off.vx+=-off.x*.12;off.vy+=-off.y*.12;off.vx*=.82;off.vy*=.82;off.x+=off.vx;off.y+=off.vy;
+  const kx=KX+off.x,ky=KY+off.y,rot=off.x/(R*6);
+  cx.save();cx.translate(kx,ky+R*.98);cx.rotate(rot);
+  /* Sockel */
+  const sb=R*1.25,sh=R*.42;cx.fillStyle='#5a3418';cx.beginPath();cx.moveTo(-sb*.72,0);cx.lineTo(sb*.72,0);cx.lineTo(sb*.86,sh);cx.lineTo(-sb*.86,sh);cx.closePath();cx.fill();
+  const sg=cx.createLinearGradient(0,0,0,sh);sg.addColorStop(0,'rgba(255,255,255,.18)');sg.addColorStop(1,'rgba(0,0,0,.25)');cx.fillStyle=sg;cx.fill();
+  cx.fillStyle='#d9a83a';cx.fillRect(-sb*.42,sh*.28,sb*.84,sh*.46);cx.fillStyle='#4a3000';cx.font='italic 700 '+(sh*.27)+'px Georgia,serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('Frohe Weihnachten',0,sh*.52);
+  cx.restore();
+  cx.save();cx.translate(kx,ky);cx.rotate(rot);
+  /* Inhalt der Kugel */
+  cx.save();cx.beginPath();cx.arc(0,0,R,0,6.283);cx.clip();
+  if(dorf.complete&&dorf.naturalWidth){const s=R*2.6/dorf.naturalHeight*1.05;const iw=dorf.naturalWidth*s,ih=dorf.naturalHeight*s;cx.drawImage(dorf,-iw*.52,-ih*.48,iw,ih)}
+  cx.fillStyle='rgba(10,20,60,.18)';cx.fillRect(-R,-R,2*R,2*R);
+  cx.fillStyle='#f4f8ff';cx.beginPath();cx.ellipse(0,R*.78,R*1.1,R*.34,0,0,6.283);cx.fill();
+  if(fuchs.complete&&fuchs.naturalWidth){const fw=R*.75,fh=fw*fuchs.naturalHeight/fuchs.naturalWidth;cx.save();cx.translate(R*.05,R*.62);cx.rotate(-rot*2+Math.sin(now/700)*.03);cx.drawImage(fuchs,-fw/2,-fh*.85,fw,fh);cx.restore()}
+  /* Flocken */
+  cx.fillStyle='#fff';
+  for(const f of flocken){if(!f.ruhe){f.vx*=.965;f.vy=f.vy*.965+.00014;f.vx+=Math.sin(now/500+f.r*900)*.00012;f.x+=f.vx;f.y+=f.vy;
+      const d=Math.hypot(f.x,f.y);if(d>.97){f.x*=.97/d;f.y*=.97/d;f.vx*=-.4;f.vy*=-.4}
+      const by=boden(f.x);if(f.y>by){f.y=by-Math.random()*.03;if(Math.abs(f.vx)+Math.abs(f.vy)<.006){f.ruhe=true}else{f.vy*=-.2;f.vx*=.5}}}
+    cx.globalAlpha=.9;cx.beginPath();cx.arc(f.x*R,f.y*R,f.r*R,0,6.283);cx.fill()}
+  cx.globalAlpha=1;cx.restore();
+  /* Glas */
+  const g=cx.createRadialGradient(-R*.35,-R*.4,R*.05,0,0,R);g.addColorStop(0,'rgba(255,255,255,.35)');g.addColorStop(.35,'rgba(255,255,255,.06)');g.addColorStop(.85,'rgba(160,200,255,.08)');g.addColorStop(1,'rgba(200,230,255,.5)');
+  cx.fillStyle=g;cx.beginPath();cx.arc(0,0,R,0,6.283);cx.fill();cx.strokeStyle='rgba(220,240,255,.7)';cx.lineWidth=3*dpr;cx.stroke();
+  cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=R*.05;cx.lineCap='round';cx.beginPath();cx.arc(0,0,R*.82,-2.55,-1.95);cx.stroke();
+  cx.restore();
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);setTimeout(()=>schuetteln(.04),800);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>20. Dezember · Feuerwerk</title>
+<script>window.ADV_N=20;</script>
+<script src="gate.js"></script>
+<link rel="stylesheet" href="tuer.css">
+<style>
+html,body{background:#02040c}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:manipulation;cursor:crosshair}
+#leiste{position:fixed;left:50%;bottom:4.2vmin;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:1vmin;justify-content:center;width:96vw;z-index:5}
+#kopf{position:fixed;top:2vmin;left:0;right:0;padding:0 16vmin 0 2vmin;display:flex;align-items:flex-start;justify-content:center;gap:2vw;z-index:5;pointer-events:none}
+#kopf .blase{width:auto;max-width:min(560px,70vw)}
+#kopf img{width:min(12vw,120px)}
+#ton{position:fixed;right:1.5vmin;top:1.5vmin;z-index:6}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="kopf"><img class="fx" id="fx" src="../assets/fuchs_schlitten.png" alt="Fuchs"><div class="blase" id="blase">Tippe in den Himmel!<small>Wähle unten eine Form für deine Rakete.</small></div></div>
+<button class="btn zw" id="ton">🔊 Ton an</button>
+<div id="leiste"></div>
+<div class="fuss">Erstellt von Marion Klugmann (November 2026) mit freundlicher Unterstützung von Claude.</div>
+<script>
+if(!window.ADV_STOP){
+const cv=document.getElementById('c'),cx=cv.getContext('2d'),$=id=>document.getElementById(id);
+const dorf=new Image();dorf.src='../assets/dorf.jpg';
+let W,H,dpr,raketen=[],teile=[],sterne=[],form='kugel',ton=false,ac=null,blTimer;
+const FORMEN=[['kugel','● Kugel'],['ring','◯ Ring'],['stern','★ Stern'],['herz','♥ Herz'],['zahl','20'],['zufall','? Überraschung']];
+FORMEN.forEach(([f,t])=>{const b=document.createElement('button');b.className='btn zw'+(f===form?' an':'');b.textContent=t;b.dataset.f=f;
+  b.onclick=e=>{e.stopPropagation();form=f;document.querySelectorAll('#leiste .btn').forEach(x=>x.classList.toggle('an',x.dataset.f===f))};$('leiste').appendChild(b)});
+const fin=document.createElement('button');fin.className='btn';fin.textContent='🎆 Großes Finale';fin.onclick=e=>{e.stopPropagation();finale()};$('leiste').appendChild(fin);
+function resize(){dpr=Math.min(2,devicePixelRatio||1);W=cv.width=innerWidth*dpr;H=cv.height=innerHeight*dpr;
+  sterne=[];for(let i=0;i<160;i++)sterne.push({x:Math.random()*W,y:Math.random()*H*.7,r:(.4+Math.random()*1.3)*dpr,p:Math.random()*6.28})}
+addEventListener('resize',resize);resize();
+function sag(h,k){const b=$('blase');b.innerHTML=h+(k?'<small>'+k+'</small>':'');const f=$('fx');f.classList.remove('hops');void f.offsetWidth;f.classList.add('hops')}
+$('ton').onclick=e=>{e.stopPropagation();ton=!ton;$('ton').textContent=ton?'🔊 Ton aus':'🔇 Ton an';if(ton&&!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(x){}}};
+$('ton').textContent='🔊 Ton an';
+function knall(gross){if(!ton||!ac)return;const n=ac.sampleRate*1.2|0,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,gross?3:5);
+  const s=ac.createBufferSource();s.buffer=buf;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=gross?900:1500;const g=ac.createGain();g.gain.value=gross?.9:.5;
+  s.connect(f);f.connect(g);g.connect(ac.destination);s.start()}
+function pfeif(){if(!ton||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(1800,ac.currentTime);o.frequency.exponentialRampToValueAtTime(600,ac.currentTime+.9);
+  g.gain.setValueAtTime(.05,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.9);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.95)}
+/* Formen als Liste von Richtungen (Betrag bis 1) */
+const ZIFF={'2':['01110','10001','00001','00010','00100','01000','11111'],'0':['01110','10001','10001','10001','10001','10001','01110']};
+function punkte(f){const P=[];
+  if(f==='kugel'){for(let i=0;i<110;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random());P.push([Math.cos(a)*r,Math.sin(a)*r])}}
+  if(f==='ring'){for(let i=0;i<64;i++){const a=i/64*6.283;P.push([Math.cos(a),Math.sin(a)]);if(i%2)P.push([Math.cos(a)*.55,Math.sin(a)*.55])}}
+  if(f==='stern'){const E=[];for(let i=0;i<10;i++){const r=i%2?.42:1,a=-Math.PI/2+i*Math.PI/5;E.push([Math.cos(a)*r,Math.sin(a)*r])}
+    for(let i=0;i<10;i++){const A=E[i],B=E[(i+1)%10];for(let s=0;s<9;s++){const u=s/9;P.push([A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u])}}}
+  if(f==='herz'){for(let i=0;i<90;i++){const t=i/90*6.283;P.push([16*Math.pow(Math.sin(t),3)/17,-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/17])}}
+  if(f==='zahl'){const z='20';for(let d=0;d<2;d++)ZIFF[z[d]].forEach((row,j)=>[...row].forEach((c,i)=>{if(c==='1'){P.push([(d*6+i-5.5)/6.5,(j-3)/4.2]);}}))}
+  return P}
+const PAL=['#ff5247','#ffe08a','#7bdff2','#b6f2c2','#ff9ec4','#c39bff','#ffb347','#ffffff'];
+function starte(x,y,f){if(f==='zufall')f=['kugel','ring','stern','herz','zahl'][Math.random()*5|0];
+  const sx=x+(Math.random()-.5)*W*.1;raketen.push({x:sx,y:H,tx:x,ty:y,f,c:PAL[Math.random()*PAL.length|0],c2:PAL[Math.random()*PAL.length|0],t:0});pfeif()}
+function explodiere(r){const P=punkte(r.f),gross=Math.min(W,H)*(r.f==='zahl'?.2:.17);
+  for(const p of P){teile.push({x:r.x,y:r.y,vx:p[0]*gross/38,vy:p[1]*gross/38,l:1,c:Math.random()<.75?r.c:r.c2,f:r.f})}
+  for(let i=0;i<20;i++){const a=Math.random()*6.28;teile.push({x:r.x,y:r.y,vx:Math.cos(a)*2*dpr,vy:Math.sin(a)*2*dpr,l:.6,c:'#fff'})}
+  knall(r.f==='zahl')}
+cv.addEventListener('pointerdown',e=>{if(ac&&ac.state==='suspended')ac.resume();starte(e.clientX*dpr,Math.min(e.clientY*dpr,H*.72),form)});
+let gezaehlt=0;
+function finale(){sag('Großes Finale!','Bald ist Silvester. Frohes Fest!');const F=['kugel','ring','stern','herz','kugel','ring','stern','zahl'];
+  F.forEach((f,i)=>setTimeout(()=>starte(W*(.15+Math.random()*.7),H*(.15+Math.random()*.35),f),i*420));setTimeout(()=>starte(W/2,H*.3,'zahl'),F.length*420+500)}
+function frame(now){
+  cx.globalCompositeOperation='source-over';cx.fillStyle='rgba(2,4,12,.28)';cx.fillRect(0,0,W,H);
+  for(const s of sterne){cx.globalAlpha=.3+.4*Math.abs(Math.sin(now/900+s.p));cx.fillStyle='#fff';cx.fillRect(s.x,s.y,s.r,s.r)}cx.globalAlpha=1;
+  if(dorf.complete&&dorf.naturalWidth){const iw=W,ih=iw*dorf.naturalHeight/dorf.naturalWidth;const sh=Math.min(ih*.42,H*.38);
+    cx.globalAlpha=.55;cx.drawImage(dorf,0,dorf.naturalHeight*(1-sh/ih),dorf.naturalWidth,dorf.naturalHeight*sh/ih,0,H-sh,W,sh);cx.globalAlpha=1;
+    const g=cx.createLinearGradient(0,H-sh,0,H-sh*.6);g.addColorStop(0,'rgba(2,4,12,1)');g.addColorStop(1,'rgba(2,4,12,0)');cx.fillStyle=g;cx.fillRect(0,H-sh,W,sh*.4)}
+  cx.globalCompositeOperation='lighter';
+  for(const r of raketen){r.t+=.022;const u=Math.min(1,r.t);const e=1-Math.pow(1-u,2);r.x=r.x+(r.tx-r.x)*.05;r.y=H+(r.ty-H)*e;
+    cx.fillStyle='#ffe9a8';cx.beginPath();cx.arc(r.x,r.y,2.6*dpr,0,6.283);cx.fill();
+    for(let i=0;i<3;i++){cx.fillStyle='rgba(255,200,120,.5)';cx.beginPath();cx.arc(r.x+(Math.random()-.5)*4*dpr,r.y+(6+Math.random()*14)*dpr,1.4*dpr,0,6.283);cx.fill()}
+    if(u>=1){r.tot=true;explodiere(r)}}
+  raketen=raketen.filter(r=>!r.tot);
+  for(const p of teile){p.x+=p.vx;p.y+=p.vy;p.vx*=.955;p.vy=p.vy*.955+.045*dpr;p.l-=.0105;
+    cx.globalAlpha=Math.max(0,p.l);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,(1.4+p.l*1.8)*dpr,0,6.283);cx.fill();
+    if(p.l<.4&&Math.random()<.04){cx.fillStyle='#fff';cx.fillRect(p.x,p.y,2*dpr,2*dpr)}}
+  teile=teile.filter(p=>p.l>0);cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
+  requestAnimationFrame(frame)}
+cx.fillStyle='#02040c';cx.fillRect(0,0,W,H);requestAnimationFrame(frame);
+setTimeout(()=>starte(W*.5,H*.3,'stern'),700);setTimeout(()=>starte(W*.28,H*.36,'herz'),1700);setTimeout(()=>starte(W*.72,H*.33,'ring'),2600);
+}
+</script>
+</body>
+</html>

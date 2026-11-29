@@ -21,11 +21,11 @@ html,body{margin:0;height:100%;background:#050b1f;overflow:hidden;font-family:Ge
 @keyframes wig{0%,100%{transform:translate(-50%,-50%) rotate(0)}25%{transform:translate(-50%,-50%) rotate(-9deg)}75%{transform:translate(-50%,-50%) rotate(9deg)}}
 #top{position:absolute;top:1.2%;left:50%;transform:translateX(-50%);z-index:5;background:rgba(5,11,31,.62);border:1px solid rgba(255,230,150,.45);border-radius:2em;padding:.35em 1.3em;font-size:clamp(11px,1.5vw,19px);text-align:center;backdrop-filter:blur(4px);white-space:nowrap}
 #top b{color:#ffe08a}
-#fox{position:absolute;left:1.2%;bottom:1.5%;z-index:6;display:flex;align-items:flex-end;gap:.6vw;max-width:60%}
-#fox img{width:min(14vw,160px);filter:drop-shadow(0 4px 10px rgba(0,0,0,.6));cursor:pointer}
-#bubble{background:rgba(255,255,255,.96);color:#1b2a4a;border-radius:1.2em 1.2em 1.2em .2em;padding:.6em .95em;font:600 clamp(12px,1.55vw,20px)/1.3 "Trebuchet MS",Arial,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4);margin-bottom:3vw;max-width:34vw;transition:opacity .3s}
+#fox{position:absolute;left:50.5%;bottom:1%;transform:translateX(-50%);z-index:6;display:flex;flex-direction:column-reverse;align-items:center;gap:.4vw;width:44%;pointer-events:none}
+#fox img{width:min(12vw,140px);max-width:30%;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6));cursor:pointer;pointer-events:auto}
+#bubble{background:rgba(255,255,255,.96);color:#1b2a4a;border-radius:1.2em;padding:.6em .95em;font:600 clamp(12px,1.55vw,20px)/1.3 "Trebuchet MS",Arial,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4);text-align:center;transition:opacity .3s;pointer-events:none}
 #bubble.off{opacity:0;pointer-events:none}
-#tipp{position:absolute;right:1.2%;bottom:3.2%;z-index:6;border:0;border-radius:2em;padding:.6em 1.2em;background:linear-gradient(#ffe08a,#f2b632);color:#4a3000;font:700 clamp(12px,1.5vw,19px) "Trebuchet MS",Arial,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+#tipp{position:absolute;right:1.2%;bottom:5%;z-index:6;border:0;border-radius:2em;padding:.6em 1.2em;background:linear-gradient(#ffe08a,#f2b632);color:#4a3000;font:700 clamp(12px,1.5vw,19px) "Trebuchet MS",Arial,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 #foot{position:absolute;right:1%;bottom:.5%;z-index:5;font:italic clamp(8px,.9vw,12px) Georgia,serif;color:rgba(255,255,255,.75);text-shadow:0 1px 3px #000}
 #gate{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(5,11,31,.55),rgba(5,11,31,.9)),url(assets/dorf.jpg) center/cover;transition:opacity .9s}
 #gate.gone{opacity:0;pointer-events:none}
@@ -112,7 +112,11 @@ const IW=1672, IH=941;
 const $=s=>document.querySelector(s);
 function cyrb(str,seed=0){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+// Lehrer-Modus verlassen: ?aus=1
+if(new URLSearchParams(location.search).get('aus')==='1'){try{localStorage.removeItem('adv_teacher')}catch(e){}}
 let lehrer=ls('adv_teacher')==='1', passOK=ls('adv_ok')==='1'||lehrer;
+/* Testdatum (nur Lehrer): zeigt die Seite so, wie die Kinder sie an diesem Tag sehen */
+const TESTDATUM=(()=>{const q=new URLSearchParams(location.search).get('datum');return lehrer&&q&&/^\d{4}-\d{2}-\d{2}$/.test(q)?q:null})();
 
 /* Datum (nur im Lehrer-Modus mit ?datum=2026-12-05 testbar) */
 function heute(){
@@ -122,7 +126,7 @@ function heute(){
 }
 /* Status eines Türchens: 'heute' | 'zu' (Zukunft) | 'vorbei' (nur Gutschein) | 'zurueck' (wieder ansehen) | 'alle' (Lehrer) */
 function status(n){
-  if(lehrer) return 'alle';
+  if(lehrer&&!TESTDATUM) return 'alle';
   const h=heute();
   if(h.y<JAHR||(h.y===JAHR&&h.m<MONAT)) return 'zu';
   if(h.y>JAHR||(h.y===JAHR&&h.m>MONAT)) return T[n].g?'vorbei':'zurueck';
@@ -192,7 +196,7 @@ $('#close').addEventListener('click',()=>{const m=$('#modal');m.classList.remove
 let tippStufe=0;
 $('#tipp').addEventListener('click',()=>{
   const n=heutigeNummer();
-  if(n===null){const h=heute();sag(lehrer?"Lehrer-Modus: Alle Türchen sind offen.":(h.y<JAHR||(h.y===JAHR&&h.m<MONAT))?"Es geht am 1. Dezember los!":"Heute ist kein Türchen mehr dran.");return}
+  if(n===null){const h=heute();sag(lehrer&&!TESTDATUM?"Lehrer-Modus: Alle Türchen sind offen.":(h.y<JAHR||(h.y===JAHR&&h.m<MONAT))?"Es geht am 1. Dezember los!":"Heute ist kein Türchen mehr dran.");return}
   document.querySelectorAll('.door.hint').forEach(e=>e.classList.remove('hint'));
   if(tippStufe===0){sag("Mein Tipp: "+T[n].tipp,8000);tippStufe=1}
   else{const b=document.querySelector('.door[data-n="'+n+'"]');b.classList.add('hint');sag("Schau, wo es funkelt!");setTimeout(()=>b.classList.remove('hint'),9000)}
@@ -203,7 +207,9 @@ setTimeout(()=>{const n=heutigeNummer();if(n&&!seenSet().has(n)){document.queryS
 /* Kopfzeile */
 function kopf(){
   const t=$('#top'),h=heute();let s;
-  if(lehrer){s='Lehrer-Modus: <b>alle 24 Türchen</b> sind offen';$('#lehrer').style.display='block'}
+  if(lehrer)$('#lehrer').style.display='block';
+  if(TESTDATUM)$('#lehrer').textContent='Lehrer-Test: Ansicht vom '+h.d+'.'+h.m+'.';
+  if(lehrer&&!TESTDATUM){s='Lehrer-Modus: <b>alle 24 Türchen</b> sind offen'}
   else if(h.y<JAHR||(h.y===JAHR&&h.m<MONAT)){const tage=Math.max(1,Math.round((new Date(JAHR,MONAT-1,1)-new Date(h.y,h.m-1,h.d))/864e5));s='Noch <b>'+tage+'</b> '+(tage===1?'Tag':'Tage')+' bis zum ersten Türchen'}
   else if(h.y>JAHR||(h.y===JAHR&&h.m>MONAT)||h.d>24){s='Frohe Weihnachten! Alle Türchen waren dran'}
   else{s='Heute ist der <b>'+h.d+'. Dezember</b> – finde dein Türchen!'}
@@ -229,8 +235,6 @@ function pruefen(){
 $('#go').addEventListener('click',pruefen);
 $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')pruefen()});
 if(passOK){$('#gate').style.display='none';kopf();paintSeen();if(lehrer)$('#lehrer').style.display='block'}
-// Lehrer-Modus verlassen: ?aus=1
-if(new URLSearchParams(location.search).get('aus')==='1'){try{localStorage.removeItem('adv_teacher')}catch(e){}lehrer=false}
 
 /* ===== Schnee und funkelnde Lichter ===== */
 const cv=$('#fx'),cx=cv.getContext('2d');

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>16. Dezember · Der Geschenke-Turm</title>
+<script>window.ADV_N=16;</script>
+<script src="gate.js"></script>
+<link rel="stylesheet" href="tuer.css">
+<style>
+#zahl{font:700 clamp(28px,6vmin,60px)/1 Georgia,serif;color:#ffe9a8;text-shadow:0 0 14px rgba(255,200,80,.6)}
+#hoehe{font-size:clamp(13px,1.9vmin + .2vw,19px);color:#c8d6ff}
+.buehne canvas{cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="buehne"><canvas id="c"></canvas></div>
+  <div class="seite">
+    <h1>Der Geschenke-Turm</h1>
+    <div id="zahl">0</div><div id="hoehe">Geschenke im Turm</div>
+    <img class="fx" id="fx" src="../assets/fuchs_schlitten.png" alt="Fuchs">
+    <div class="blase" id="blase">Tippe, um das Geschenk fallen zu lassen!<small>Was übersteht, fällt herunter. Ziel genau!</small></div>
+    <div class="tasten"><button class="btn" id="neu" style="display:none">Neuer Turm</button></div>
+  </div>
+</div>
+<div class="fuss">Erstellt von Marion Klugmann (November 2026) mit freundlicher Unterstützung von Claude.</div>
+<script>
+if(!window.ADV_STOP){
+const cv=document.getElementById('c'),cx=cv.getContext('2d'),$=id=>document.getElementById(id);
+const fuchs=new Image();fuchs.src='../assets/fuchs_schlitten.png';
+const FARB=[['#e63946','#ffe08a'],['#2a9d8f','#ff5247'],['#5b6ee1','#ffffff'],['#f2b632','#d62828'],['#9b5de5','#ffe08a'],['#06a77d','#ffffff'],['#ff7f51','#2a9d8f']];
+const SPRUCH=['Gut gestapelt!','Weiter so!','Wackelt noch nicht!','Der Turm wächst!','Höher, höher!','Wow!','Der Fuchs staunt!'];
+let W,H,dpr,G,turm,akt,brocken,kam,zielKam,spielEnde,flakes,best=0,perfektT=0;
+try{best=+localStorage.getItem('adv16_best')||0}catch(e){}
+function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);W=cv.width=r.width*dpr;H=cv.height=r.height*dpr;G=H/11;
+  flakes=[];for(let i=0;i<70;i++)flakes.push({x:Math.random()*W,y:Math.random()*H,r:(.6+Math.random()*2.2)*dpr,v:.3+Math.random()*.9,d:Math.random()*6})}
+addEventListener('resize',()=>{resize()});resize();
+function sag(h,k){$('blase').innerHTML=h+(k?'<small>'+k+'</small>':'');const f=$('fx');f.classList.remove('hops');void f.offsetWidth;f.classList.add('hops')}
+function start(){turm=[{x:.3,w:.4,f:FARB[0]}];brocken=[];kam=0;zielKam=0;spielEnde=false;neuesGeschenk();anzeigen();$('neu').style.display='none';
+  sag('Tippe, um das Geschenk fallen zu lassen!','Was übersteht, fällt herunter. Ziel genau!')}
+function neuesGeschenk(){const o=turm[turm.length-1];const n=turm.length;
+  akt={x:n%2?-o.w:1,w:o.w,dir:n%2?1:-1,v:.0036+Math.min(.006,n*.0003),f:FARB[n%FARB.length],y:0,fall:false}}
+function cm(n){return (n*20/100).toFixed(2).replace('.',',')+' m'}
+function anzeigen(){const n=turm.length-1;$('zahl').textContent=n;$('hoehe').textContent=(n===1?'Geschenk':'Geschenke')+' · Turmhöhe '+cm(n)+(best?' · Rekord '+best:'')}
+function tippen(){
+  if(spielEnde){return}
+  if(akt.fall)return;
+  const o=turm[turm.length-1];const l=Math.max(akt.x,o.x),r=Math.min(akt.x+akt.w,o.x+o.w);
+  if(r-l<=.004){brocken.push({x:akt.x,w:akt.w,y:turm.length,vy:0,f:akt.f,rot:0});spielEnde=true;ende();return}
+  if(Math.abs(akt.x-o.x)<.012){akt.x=o.x;perfektT=performance.now();sag('Perfekt!','Genau drauf, das Geschenk bleibt so breit.')}
+  else{if(akt.x<o.x)brocken.push({x:akt.x,w:o.x-akt.x,y:turm.length,vy:0,f:akt.f,rot:0,dr:-.04});
+       if(akt.x+akt.w>o.x+o.w)brocken.push({x:o.x+o.w,w:akt.x+akt.w-o.x-o.w,y:turm.length,vy:0,f:akt.f,rot:0,dr:.04});
+       const n=turm.length;sag(SPRUCH[n%SPRUCH.length],'Jedes Geschenk ist 20 cm hoch.')}
+  turm.push({x:Math.max(akt.x,o.x),w:r-l,f:akt.f});anzeigen();
+  if(turm.length>6)zielKam=(turm.length-6)*G;
+  neuesGeschenk()}
+function ende(){const n=turm.length-1;let neu=false;if(n>best){best=n;neu=true;try{localStorage.setItem('adv16_best',n)}catch(e){}}anzeigen();
+  sag(neu&&n>1?'Neuer Rekord: '+n+' Geschenke!':'Huch, daneben! '+n+' '+(n===1?'Geschenk':'Geschenke')+'.','Dein Turm war '+cm(n)+' hoch. Schaffst du mehr?');$('neu').style.display='inline-block'}
+cv.addEventListener('pointerdown',tippen);
+addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();tippen()}});
+$('neu').onclick=start;
+function box(x,y,w,f,alpha){const X=x*W,Y=y,BW=w*W;cx.globalAlpha=alpha==null?1:alpha;
+  cx.fillStyle=f[0];cx.fillRect(X,Y,BW,G*.94);cx.fillStyle='rgba(255,255,255,.18)';cx.fillRect(X,Y,BW,G*.16);
+  if(BW>G*.4){cx.fillStyle=f[1];cx.fillRect(X+BW/2-G*.09,Y,G*.18,G*.94)}cx.fillStyle=f[1];cx.fillRect(X,Y+G*.38,BW,G*.16);cx.globalAlpha=1}
+function yVon(i){return H-G*1.2-i*G+kam}
+function frame(now){
+  cx.clearRect(0,0,W,H);kam+=(zielKam-kam)*.08;
+  cx.fillStyle='rgba(255,255,255,.8)';for(const f of flakes){f.y+=f.v*dpr;f.d+=.01;f.x+=Math.sin(f.d)*.4*dpr;if(f.y>H){f.y=-4;f.x=Math.random()*W}cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill()}
+  const bodenY=yVon(0)+G*.94;cx.fillStyle='#e8f1ff';cx.beginPath();cx.ellipse(W/2,bodenY+G*.35,W*.55,G*.6,0,0,6.283);cx.fill();
+  turm.forEach((t,i)=>{if(i===0){cx.fillStyle='#7a4a24';cx.fillRect(t.x*W,yVon(0),t.w*W,G*.94);cx.fillStyle='#9c6a3c';cx.fillRect(t.x*W,yVon(0),t.w*W,G*.2)}else box(t.x,yVon(i),t.w,t.f)});
+  if(now-perfektT<600){const t=turm[turm.length-1];cx.strokeStyle='rgba(255,240,170,'+(1-(now-perfektT)/600)+')';cx.lineWidth=5*dpr;cx.strokeRect(t.x*W-4,yVon(turm.length-1)-4,t.w*W+8,G+8)}
+  const top=turm[turm.length-1];
+  if(fuchs.complete&&fuchs.naturalWidth){const fw=G*1.9,fh=fw*fuchs.naturalHeight/fuchs.naturalWidth;
+    const wob=spielEnde?Math.sin(now/90)*.15:Math.sin(now/600)*.04;cx.save();cx.translate((top.x+top.w/2)*W,yVon(turm.length-1)-fh*.42+G*.05);cx.rotate(wob);cx.drawImage(fuchs,-fw/2,-fh/2,fw,fh);cx.restore()}
+  if(!spielEnde){akt.x+=akt.v*akt.dir;if(akt.x+akt.w>1.05){akt.dir=-1}if(akt.x<-.05){akt.dir=1}
+    box(akt.x,yVon(turm.length)-G*1.1,akt.w,akt.f)}
+  for(const b of brocken){b.vy+=.5*dpr;b.y-=b.vy/G;b.rot+=(b.dr||0);cx.save();cx.translate((b.x+b.w/2)*W,yVon(b.y)+G/2);cx.rotate(b.rot);box(-b.w/2,-G/2,b.w,b.f);cx.restore()}
+  brocken=brocken.filter(b=>yVon(b.y)<H+G*3);
+  requestAnimationFrame(frame)}
+start();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
